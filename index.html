@@ -193,7 +193,7 @@
                         </label>
                         <input type="text"
                                id="custName"
-                               placeholder="مثال : یزدان خدابنده"
+                               placeholder="مثال :ارشاد رحمانی"
                                class="emerald-input w-full rounded-xl p-2.5 text-sm">
                     </div>
 
@@ -231,9 +231,49 @@
                         + افزودن ردیف کالای دیگر
                     </button>
                 </div>
+                                <!-- فیلد تخفیف فاکتور -->
+                <div class="mt-3 flex items-center justify-between bg-black/20 p-2.5 rounded-xl border border-emerald-950/60">
+                    <span class="text-xs text-gray-400 font-medium">تخفیف کل (تومان):</span>
+                    <input type="text" 
+                           id="discountAmount" 
+                           value="0" 
+                           oninput="formatNumberInput(this); calculateTotal();" 
+                           class="w-36 bg-black/40 border border-emerald-900/50 rounded-lg px-3 py-1.5 text-emerald-400 text-sm font-bold text-left focus:outline-none focus:border-emerald-500">
+                </div>
 
-                <!-- مبالغ -->
-                <div class="grid grid-cols-2 gap-3 pt-3 border-t border-emerald-900/40 items-center">
+
+                                <!-- مبالغ -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3 pt-3 border-t border-emerald-900/40 items-center">
+                    <div>
+                        <label class="text-xs text-gray-400 block mb-1">تخفیف</label>
+                        <div class="flex gap-2">
+                            <select id="discountType" onchange="calculateTotal()" class="emerald-input rounded-xl p-2.5 text-xs">
+                                <option value="amount">تومان</option>
+                                <option value="percent">درصد (٪)</option>
+                            </select>
+                            <input type="text" inputmode="numeric" id="discountValue" value="0" oninput="calculateTotal()" placeholder="مقدار" class="emerald-input w-full rounded-xl p-2.5 text-sm font-bold">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="text-xs text-gray-400 block mb-1">مبلغ پرداختی مشتری <span class="text-gray-500">(تومان)</span></label>
+                        <input type="text" inputmode="numeric" id="paidAmount" value="0" oninput="calculateTotal()" class="emerald-input w-full rounded-xl p-2.5 text-sm font-bold">
+                    </div>
+                    <div class="text-left bg-black/30 p-2.5 rounded-xl border border-emerald-950 space-y-1">
+                        <div class="text-xs text-gray-400 flex justify-between">
+                            <span>جمع اقلام:</span>
+                            <span id="subTotal">۰ تومان</span>
+                        </div>
+                        <div class="text-xs text-amber-400 flex justify-between">
+                            <span>تخفیف:</span>
+                            <span id="discountDisplay">۰ تومان</span>
+                        </div>
+                        <div class="text-sm font-black text-emerald-400 flex justify-between border-t border-emerald-900/40 pt-1">
+                            <span>مبلغ نهایی:</span>
+                            <span id="grandTotal">۰ تومان</span>
+                        </div>
+                    </div>
+                </div>
+
                     <div>
                         <label class="text-xs text-gray-400 block mb-1">
                             مبلغ پرداختی مشتری <span class="text-gray-500">(تومان)</span>
@@ -262,24 +302,9 @@
                 </button>
             </div>
 
-            <!-- تاریخچه فاکتورها -->
-            <div class="space-y-3">
-                <div class="flex items-center justify-between">
-                    <h3 class="text-xs font-bold text-gray-400">آخرین فاکتورهای ثبت‌شده</h3>
-                </div>
-
-                <!-- کادر سرچ فاکتورها -->
-                <div class="relative">
-                    <input type="text"
-                           id="searchInvoiceInput"
-                           oninput="renderInvoices()"
-                           placeholder="🔍 جستجو در فاکتورها (نام خریدار، شماره)..."
-                           class="emerald-input w-full rounded-xl p-2.5 text-xs">
-                </div>
-
-                <div id="invoiceList" class="space-y-2"></div>
-            </div>
         </div>
+    </div>
+
 
         <!-- تب مشتریان -->
         <div id="tabCustomers" class="hidden space-y-3">
@@ -653,15 +678,38 @@
             calculateTotal();
         }
 
-        function calculateTotal() {
-            let total = 0;
+         function calculateTotal() {
+            let subTotal = 0;
             document.querySelectorAll('.item-row').forEach(row => {
                 const qty = toNumber(row.querySelector('.item-qty').value);
                 const price = toNumber(row.querySelector('.item-price').value);
-                if (qty > 0 && price > 0) total += qty * price;
+                if (qty > 0 && price > 0) subTotal += qty * price;
             });
-            document.getElementById('grandTotal').innerText = Math.round(total).toLocaleString('fa-IR') + ' تومان';
-            return total;
+
+            const discType = document.getElementById('discountType') ? document.getElementById('discountType').value : 'amount';
+            const discInput = document.getElementById('discountValue') ? toNumber(document.getElementById('discountValue').value) : 0;
+
+            let discountAmount = 0;
+            if (discType === 'percent') {
+                const pct = Math.min(Math.max(discInput, 0), 100);
+                discountAmount = Math.round((subTotal * pct) / 100);
+            } else {
+                discountAmount = Math.min(Math.max(discInput, 0), subTotal);
+            }
+
+            const finalTotal = Math.max(0, subTotal - discountAmount);
+
+            if (document.getElementById('subTotal')) {
+                document.getElementById('subTotal').innerText = Math.round(subTotal).toLocaleString('fa-IR') + ' تومان';
+            }
+            if (document.getElementById('discountDisplay')) {
+                document.getElementById('discountDisplay').innerText = Math.round(discountAmount).toLocaleString('fa-IR') + ' تومان';
+            }
+            if (document.getElementById('grandTotal')) {
+                document.getElementById('grandTotal').innerText = Math.round(finalTotal).toLocaleString('fa-IR') + ' تومان';
+            }
+
+            return { subTotal, discountAmount, discType, discInput, finalTotal };
         }
 
         function selectPlan(planId) {
@@ -795,7 +843,6 @@
             }
 
             const items = [];
-            let total = 0;
             document.querySelectorAll('.item-row').forEach(row => {
                 const title = row.querySelector('.item-title').value.trim();
                 const qty = toNumber(row.querySelector('.item-qty').value);
@@ -803,7 +850,6 @@
                 if (title && qty > 0 && price > 0) {
                     const sum = qty * price;
                     items.push({ title, qty, price, sum });
-                    total += sum;
                 }
             });
 
@@ -812,9 +858,14 @@
                 return;
             }
 
+            const calc = calculateTotal();
+            const subTotal = calc.subTotal;
+            const discount = calc.discountAmount;
+            const finalTotal = calc.finalTotal;
+
             let paidAmount = toNumber(document.getElementById('paidAmount').value);
             if (paidAmount < 0) paidAmount = 0;
-            const remaining = total - paidAmount;
+            const remaining = finalTotal - paidAmount;
 
             const now = new Date();
             const dateText = new Intl.DateTimeFormat('fa-IR', {
@@ -827,7 +878,11 @@
                 customer: customerName,
                 phone: document.getElementById('custPhone').value.trim(),
                 items: items,
-                total: total,
+                subTotal: subTotal,
+                discount: discount,
+                discountType: calc.discType,
+                discountValue: calc.discInput,
+                total: finalTotal,
                 paid: paidAmount,
                 remaining: remaining,
                 date: dateText
@@ -841,16 +896,31 @@
             alert('✅ فاکتور با موفقیت ذخیره شد.');
         }
 
+
         function resetInvoiceForm() {
             document.getElementById('custName').value = '';
             document.getElementById('custPhone').value = '';
+
+            const discountAmount = document.getElementById('discountAmount');
+            if (discountAmount) discountAmount.value = '';
+
+            const discountType = document.getElementById('discountType');
+            if (discountType) discountType.value = 'percent';
+
+            const discountValue = document.getElementById('discountValue');
+            if (discountValue) discountValue.value = '';
+
             document.getElementById('paidAmount').value = '0';
             document.getElementById('itemsContainer').innerHTML = itemRowHTML();
             calculateTotal();
         }
 
-        function generateInvoicePrintHTML(invoice) {
+
+
+         function generateInvoicePrintHTML(invoice) {
             const total = toNumber(invoice.total);
+            const discount = toNumber(invoice.discount || 0);
+            const subtotal = toNumber(invoice.subTotal || invoice.subtotal || (total + discount));
             const paid = toNumber(invoice.paid || 0);
             const remaining = toNumber(invoice.remaining);
 
@@ -910,6 +980,16 @@
                     </table>
 
                     <div style="border:1px solid #333; background:#fafafa; padding:8px; border-radius:6px; font-size:11px;">
+                        ${discount > 0 ? `
+                        <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+                            <span>جمع اقلام:</span>
+                            <strong>${subtotal.toLocaleString('fa-IR')} تومان</strong>
+                        </div>
+                        <div style="display:flex; justify-content:space-between; margin-bottom:4px; color:#b91c1c;">
+                            <span>تخفیف:</span>
+                            <strong>${discount.toLocaleString('fa-IR')} تومان</strong>
+                        </div>
+                        ` : ''}
                         <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
                             <span>جمع کل فاکتور:</span>
                             <strong>${total.toLocaleString('fa-IR')} تومان</strong>
@@ -1169,65 +1249,10 @@ window.addEventListener('load', function () {
 
 
 
-        function renderInvoices() {
-            const invoices = getInvoices();
-            const query = (document.getElementById('searchInvoiceInput')?.value || '').trim().toLowerCase();
-
-            const invoiceList = document.getElementById('invoiceList');
-            invoiceList.innerHTML = '';
-
-            const filtered = invoices.filter(inv => {
-                if (!query) return true;
-                const cust = (inv.customer || '').toLowerCase();
-                const idStr = String(inv.id);
-                const phone = (inv.phone || '');
-                return cust.includes(query) || idStr.includes(query) || phone.includes(query);
-            });
-
-            if (filtered.length === 0) {
-                invoiceList.innerHTML = '<div class="text-center py-6 text-gray-500 text-xs">هیچ فاکتوری یافت نشد.</div>';
-                return;
-            }
-
-            filtered.forEach(invoice => {
-                const total = toNumber(invoice.total);
-                const remaining = toNumber(invoice.remaining);
-                const customerName = invoice.customer || 'بدون نام';
-
-                let remainingHTML = '<span class="text-emerald-400">تسویه</span>';
-                if (remaining > 0) {
-                    remainingHTML = `<span class="text-amber-400 font-bold">مانده: ${remaining.toLocaleString('fa-IR')} تومان</span>`;
-                } else if (remaining < 0) {
-                    remainingHTML = `<span class="text-teal-400 font-bold">بستانکار: ${Math.abs(remaining).toLocaleString('fa-IR')} تومان</span>`;
-                }
-
-                invoiceList.innerHTML += `
-                    <div class="emerald-card p-3.5 rounded-xl flex justify-between items-center">
-                        <div>
-                            <div class="font-bold text-white text-sm">${escapeHTML(customerName)}</div>
-                            <div class="text-xs text-gray-400 mt-0.5">${escapeHTML(invoice.date || '')}</div>
-                            <div class="text-xs mt-1">
-                                <span class="text-gray-400">کل: ${total.toLocaleString('fa-IR')} تومان</span>
-                                <span class="text-gray-600"> | </span>
-                                ${remainingHTML}
-                            </div>
-                        </div>
-                        <div class="flex items-center gap-2">
-                            <button onclick="printInvoice(${Number(invoice.id)})"
-                                    type="button"
-                                    class="px-3 py-1.5 bg-emerald-950 hover:bg-emerald-900 border border-emerald-600/40 text-emerald-300 rounded-lg text-xs font-bold transition">
-                                چاپ
-                            </button>
-                            <button onclick="deleteSingleInvoice(${Number(invoice.id)}, event)"
-                                    type="button"
-                                    class="px-2.5 py-1.5 bg-red-950/60 hover:bg-red-900 border border-red-600/40 text-red-300 rounded-lg text-xs font-bold transition">
-                                حذف
-                            </button>
-                        </div>
-                    </div>
-                `;
-            });
+                function renderInvoices() {
+            return;
         }
+
 
         function renderCustomers() {
             const invoices = getInvoices();
