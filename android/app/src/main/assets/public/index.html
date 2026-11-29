@@ -291,7 +291,7 @@
             </div>
 
                         <!-- تاریخچه فاکتورها -->
-            <div class="space-y-3">
+            <div class="space-y-3 hidden">
             <div class="flex items-center justify-between">
             <h3 class="text-xs font-bold text-gray-400">آخرین فاکتورهای ثبت‌شده</h3>
             </div>
@@ -928,82 +928,93 @@
             calculateTotal();
         }
 
-        function generateInvoicePrintHTML(invoice) {
-            const total = toNumber(invoice.total);
-            const paid = toNumber(invoice.paid || 0);
-            const remaining = toNumber(invoice.remaining);
+            function generateInvoicePrintHTML(invoice) {
+        const total = toNumber(invoice.total);
+        const paid = toNumber(invoice.paid || 0);
+        const remaining = toNumber(invoice.remaining);
 
-            let statusHTML = '';
-            if (remaining > 0) {
-                statusHTML = `<span>مانده بدهی:</span><span>${remaining.toLocaleString('fa-IR')} تومان</span>`;
-            } else if (remaining < 0) {
-                statusHTML = `<span>بستانکار:</span><span>${Math.abs(remaining).toLocaleString('fa-IR')} تومان</span>`;
-            } else {
-                statusHTML = `<span>وضعیت:</span><span>تسویه کامل</span>`;
-            }
+        let statusHTML = '';
+        if (remaining > 0) {
+            statusHTML = `<span>مانده بدهی:</span><span>${remaining.toLocaleString('fa-IR')} تومان</span>`;
+        } else if (remaining < 0) {
+            statusHTML = `<span>بستانکار:</span><span>${Math.abs(remaining).toLocaleString('fa-IR')} تومان</span>`;
+        } else {
+            statusHTML = `<span>وضعیت:</span><span>تسویه کامل</span>`;
+        }
 
-            let rows = '';
-            (invoice.items || []).forEach((item, index) => {
-                const qty = toNumber(item.qty);
-                const price = toNumber(item.price);
-                const sum = toNumber(item.sum);
+        let rows = '';
+        if (invoice.items && Array.isArray(invoice.items)) {
+            invoice.items.forEach((item, index) => {
                 rows += `
                     <tr>
-                        <td style="border:1px solid #333; padding:6px; text-align:center;">${(index + 1).toLocaleString('fa-IR')}</td>
+                        <td style="border:1px solid #333; padding:6px; text-align:center;">${index + 1}</td>
                         <td style="border:1px solid #333; padding:6px;">${escapeHTML(item.title)}</td>
-                        <td style="border:1px solid #333; padding:6px; text-align:center;">${qty.toLocaleString('fa-IR')}</td>
-                        <td style="border:1px solid #333; padding:6px; text-align:left;">${price.toLocaleString('fa-IR')}</td>
-                        <td style="border:1px solid #333; padding:6px; text-align:left;">${sum.toLocaleString('fa-IR')}</td>
+                        <td style="border:1px solid #333; padding:6px; text-align:center;">${toNumber(item.qty).toLocaleString('fa-IR')}</td>
+                        <td style="border:1px solid #333; padding:6px; text-align:center;">${toNumber(item.price).toLocaleString('fa-IR')}</td>
+                        <td style="border:1px solid #333; padding:6px; text-align:center;">${toNumber(item.sum).toLocaleString('fa-IR')}</td>
                     </tr>
                 `;
             });
+        }
 
-            return `
-                <div style="direction:rtl; font-family:Tahoma, sans-serif; color:#111; line-height:1.5; background:#fff; padding:15px;">
-                    <div style="border-bottom:2px solid #111; padding-bottom:8px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center;">
-                        <div>
-                            <h2 style="font-size:16px; font-weight:bold; margin:0;">فاکتور فروش کالا و خدمات</h2>
-                            <p style="font-size:10px; color:#555; margin:2px 0 0 0;">فاکتوریت</p>
-                        </div>
-                        <div style="text-align:left; font-size:11px;">
-                            <div>شماره: <strong>${String(invoice.id).slice(-6)}</strong></div>
-                            <div>تاریخ: <strong>${escapeHTML(invoice.date || '')}</strong></div>
-                        </div>
-                    </div>
-
-                    <div style="background:#f8f9fa; border:1px solid #ddd; padding:8px; border-radius:6px; margin-bottom:12px; font-size:11px;">
-                        <strong>خریدار:</strong> ${escapeHTML(invoice.customer || '')} ${invoice.phone ? ' (' + escapeHTML(invoice.phone) + ')' : ''}
-                    </div>
-
-                    <table style="width:100%; border-collapse:collapse; font-size:11px; margin-bottom:12px;">
-                        <thead>
-                            <tr style="background:#e5e7eb;">
-                                <th style="border:1px solid #333; padding:6px; width:30px;">#</th>
-                                <th style="border:1px solid #333; padding:6px;">شرح کالا / خدمات</th>
-                                <th style="border:1px solid #333; padding:6px; width:45px;">تعداد</th>
-                                <th style="border:1px solid #333; padding:6px;">قیمت واحد (تومان)</th>
-                                <th style="border:1px solid #333; padding:6px;">مبلغ کل (تومان)</th>
-                            </tr>
-                        </thead>
-                        <tbody>${rows}</tbody>
-                    </table>
-
-                    <div style="border:1px solid #333; background:#fafafa; padding:8px; border-radius:6px; font-size:11px;">
-                        <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
-                            <span>جمع کل فاکتور:</span>
-                            <strong>${total.toLocaleString('fa-IR')} تومان</strong>
-                        </div>
-                        <div style="display:flex; justify-content:space-between; margin-bottom:4px; color:#15803d;">
-                            <span>مبلغ پرداختی:</span>
-                            <strong>${paid.toLocaleString('fa-IR')} تومان</strong>
-                        </div>
-                        <div style="display:flex; justify-content:space-between; font-weight:bold; font-size:12px; color:${remaining > 0 ? '#b91c1c' : '#15803d'}; border-top:1px dashed #ccc; padding-top:4px;">
-                            ${statusHTML}
-                        </div>
-                    </div>
+        let discountRowHtml = '';
+        if (invoice.discount && Number(invoice.discount) > 0) {
+            discountRowHtml = `
+                <div style="display: flex; justify-content: space-between; margin-bottom: 5px; color: #b91c1c;">
+                    <span>تخفیف اعمال شده:</span>
+                    <span>${Number(invoice.discount).toLocaleString('fa-IR')} تومان</span>
                 </div>
             `;
         }
+
+        const subTotalDisplay = invoice.subTotal ? Number(invoice.subTotal).toLocaleString('fa-IR') : total.toLocaleString('fa-IR');
+
+        return `
+            <div style="direction:rtl; font-family:Tahoma, sans-serif; max-width:700px; margin:auto; background:#fff; padding:20px; color:#111; border:1px solid #ddd; border-radius:8px;">
+                <div style="text-align:center; margin-bottom:20px; border-bottom:2px solid #333; padding-bottom:10px;">
+                    <h2 style="margin:0; font-size:20px;">فاکتور فروش کالا و خدمات</h2>
+                    <p style="margin:5px 0 0; font-size:12px; color:#666;">فاکتوریت</p>
+                </div>
+                <div style="display:flex; justify-content:space-between; margin-bottom:15px; font-size:13px;">
+                    <div><strong>خریدار:</strong> ${escapeHTML(invoice.customer || '')} ${invoice.phone ? '(' + escapeHTML(invoice.phone) + ')' : ''}</div>
+                    <div><strong>شماره:</strong> ${String(invoice.id).slice(-6)} | <strong>تاریخ:</strong> ${escapeHTML(invoice.date || '')}</div>
+                </div>
+                <table style="width:100%; border-collapse:collapse; margin-bottom:15px; font-size:13px;">
+                    <thead>
+                        <tr style="background:#e5e7eb;">
+                            <th style="border:1px solid #333; padding:6px; width:35px;">#</th>
+                            <th style="border:1px solid #333; padding:6px; text-align:right;">شرح کالا / خدمات</th>
+                            <th style="border:1px solid #333; padding:6px; width:45px;">تعداد</th>
+                            <th style="border:1px solid #333; padding:6px; width:90px;">قیمت واحد</th>
+                            <th style="border:1px solid #333; padding:6px; width:100px;">مبلغ کل</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${rows}
+                    </tbody>
+                </table>
+                <div style="margin-left:auto; width:260px; font-size:13px; border-top:1px solid #333; padding-top:10px;">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+                        <span>مبلغ کل اقلام:</span>
+                        <span>${subTotalDisplay} تومان</span>
+                    </div>
+                    ${discountRowHtml}
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 5px; font-weight: bold; font-size: 14px;">
+                        <span>جمع کل فاکتور:</span>
+                        <span>${total.toLocaleString('fa-IR')} تومان</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 5px; color: #15803d;">
+                        <span>مبلغ پرداختی:</span>
+                        <span>${paid.toLocaleString('fa-IR')} تومان</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; font-weight: bold; color: ${remaining > 0 ? '#b91c1c' : '#15803d'};">
+                        <span>${statusHTML}</span>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
 
         function printInvoice(id) {
             const invoices = getInvoices();
@@ -1360,7 +1371,7 @@ window.addEventListener('load', function () {
                 }
 
                 customerList.innerHTML += `
-                    <div onclick="openCustomerDetail('${escapeHTML(name)}')"
+                    <div data-name="${encodeURIComponent(name)}" onclick="openCustomerDetail(decodeURIComponent(this.dataset.name))"
                          class="emerald-card p-3.5 rounded-xl flex justify-between items-center cursor-pointer hover:border-emerald-400 transition">
                         <div>
                             <div class="font-bold text-sm text-white flex items-center gap-1.5">
