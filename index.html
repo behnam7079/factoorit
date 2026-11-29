@@ -232,27 +232,55 @@
                     </button>
                 </div>
 
-                <!-- مبالغ -->
-                <div class="grid grid-cols-2 gap-3 pt-3 border-t border-emerald-900/40 items-center">
-                    <div>
-                        <label class="text-xs text-gray-400 block mb-1">
-                            مبلغ پرداختی مشتری <span class="text-gray-500">(تومان)</span>
-                        </label>
-                        <input type="text"
-                               inputmode="numeric"
-                               id="paidAmount"
-                               value="0"
-                               oninput="calculateTotal()"
-                               class="emerald-input w-full rounded-xl p-2.5 text-sm font-bold">
+                                <!-- مبالغ و تخفیف -->
+                <div class="space-y-3 pt-3 border-t border-emerald-900/40">
+                    <!-- ردیف تخفیف -->
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="text-xs text-gray-400 block mb-1">تخفیف درصدی (%)</label>
+                            <input type="text"
+                                   inputmode="numeric"
+                                   id="discountPercent"
+                                   value="0"
+                                   oninput="onDiscountPercentInput()"
+                                   class="emerald-input w-full rounded-xl p-2.5 text-sm font-bold"
+                                   placeholder="0">
+                        </div>
+                        <div>
+                            <label class="text-xs text-gray-400 block mb-1">تخفیف مبلغی (تومان)</label>
+                            <input type="text"
+                                   inputmode="numeric"
+                                   id="discountAmount"
+                                   value="0"
+                                   oninput="onDiscountAmountInput()"
+                                   class="emerald-input w-full rounded-xl p-2.5 text-sm font-bold"
+                                   placeholder="0">
+                        </div>
                     </div>
 
-                    <div class="text-left bg-black/30 p-2.5 rounded-xl border border-emerald-950">
-                        <span class="text-xs text-gray-400 block">جمع کل فاکتور:</span>
-                        <span id="grandTotal" class="text-base font-black text-emerald-400">
-                            ۰ تومان
-                        </span>
+                    <!-- مبلغ پرداختی و جمع کل -->
+                    <div class="grid grid-cols-2 gap-3 items-center">
+                        <div>
+                            <label class="text-xs text-gray-400 block mb-1">
+                                مبلغ پرداختی مشتری <span class="text-gray-500">(تومان)</span>
+                            </label>
+                            <input type="text"
+                                   inputmode="numeric"
+                                   id="paidAmount"
+                                   value="0"
+                                   oninput="calculateTotal()"
+                                   class="emerald-input w-full rounded-xl p-2.5 text-sm font-bold">
+                        </div>
+
+                        <div class="text-left bg-black/30 p-2.5 rounded-xl border border-emerald-950">
+                            <span class="text-xs text-gray-400 block">جمع کل فاکتور:</span>
+                            <span id="grandTotal" class="text-base font-black text-emerald-400">
+                                ۰ تومان
+                            </span>
+                        </div>
                     </div>
                 </div>
+
 
                 <button onclick="saveInvoice()"
                         type="button"
@@ -263,10 +291,10 @@
             </div>
 
             <!-- تاریخچه فاکتورها -->
-            <div class="space-y-3">
-                <div class="flex items-center justify-between">
-                    <h3 class="text-xs font-bold text-gray-400">آخرین فاکتورهای ثبت‌شده</h3>
-                </div>
+            <div class="space-y-3" style="display: none !important;">
+            <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold text-gray-400">آخرین فاکتورهای ثبت‌شده</h3>
+            </div>
 
                 <!-- کادر سرچ فاکتورها -->
                 <div class="relative">
@@ -610,59 +638,102 @@
             button.title = isSaved ? 'حذف از اقلام پرکاربرد' : 'ذخیره در اقلام پرکاربرد';
         }
 
-        function toggleFavoriteFromRow(button) {
+                function toggleFavoriteFromRow(button) {
             const row = button.closest('.item-row');
-            const title = row.querySelector('.item-title').value.trim();
-            if (!title) { alert('ابتدا عنوان کالا یا خدمات را وارد کنید.'); row.querySelector('.item-title').focus(); return; }
-            const items = getFrequentItems();
+            const titleInput = row.querySelector('.item-title');
+            const title = titleInput.value.trim();
+            if (!title) {
+                alert('⚠️ ابتدا عنوان کالا را وارد کنید.');
+                titleInput.focus();
+                return;
+            }
+            const price = toNumber(row.querySelector('.item-price').value);
+            let items = getFrequentItems();
             const index = items.findIndex(item => item.title.trim().toLowerCase() === title.toLowerCase());
             if (index >= 0) items.splice(index, 1);
-            else items.unshift({ title, price: toNumber(row.querySelector('.item-price').value) || 0 });
+            else items.unshift({ title, price: price });
             saveFrequentItems(items);
+            renderFrequentItems();
+            updateFavoriteStar(titleInput);
         }
 
         function insertFrequentItem(index) {
             const item = getFrequentItems()[index];
             if (!item) return;
             let row = [...document.querySelectorAll('.item-row')].find(r => !r.querySelector('.item-title').value.trim());
-            if (!row) { addItemRow(); row = document.querySelector('.item-row:last-child'); }
+            if (!row) {
+                addItemRow();
+                row = document.querySelector('.item-row:last-child');
+            }
             row.querySelector('.item-title').value = item.title;
-            row.querySelector('.item-price').value = item.price ? toNumber(item.price).toLocaleString('fa-IR') : '';
+            row.querySelector('.item-price').value = item.price ? toNumber(item.price).toLocaleString() : '';
             updateFavoriteStar(row.querySelector('.item-title'));
             calculateTotal();
             row.querySelector('.item-qty').focus();
         }
 
-        function removeFrequentItem(index) {
-            const items = getFrequentItems();
-            items.splice(index, 1);
-            saveFrequentItems(items);
-        }
-
-        function addItemRow() {
-            document.getElementById('itemsContainer').insertAdjacentHTML('beforeend', itemRowHTML());
-        }
-
-        function removeItem(button) {
-            const rows = document.querySelectorAll('.item-row');
-            if (rows.length <= 1) {
-                alert('حداقل یک سطر کالا باید در فاکتور باشد.');
-                return;
-            }
-            button.closest('.item-row').remove();
-            calculateTotal();
-        }
-
-        function calculateTotal() {
+        // محاسبه مجموع اولیه اقلام (بدون کسر تخفیف)
+        function getSubTotal() {
             let total = 0;
             document.querySelectorAll('.item-row').forEach(row => {
                 const qty = toNumber(row.querySelector('.item-qty').value);
                 const price = toNumber(row.querySelector('.item-price').value);
                 if (qty > 0 && price > 0) total += qty * price;
             });
-            document.getElementById('grandTotal').innerText = Math.round(total).toLocaleString('fa-IR') + ' تومان';
             return total;
         }
+
+        // وقتی کاربر درصد تخفیف را وارد می‌کند
+        function onDiscountPercentInput() {
+            const percentInput = document.getElementById('discountPercent');
+            const amountInput = document.getElementById('discountAmount');
+            
+            let percent = toNumber(percentInput.value);
+            if (percent < 0) percent = 0;
+            if (percent > 100) percent = 100;
+
+            const subTotal = getSubTotal();
+            let discAmount = Math.round((subTotal * percent) / 100);
+            
+            amountInput.value = discAmount > 0 ? discAmount.toLocaleString() : '0';
+            calculateTotal();
+        }
+
+        // وقتی کاربر مبلغ تخفیف (تومان) را وارد می‌کند
+        function onDiscountAmountInput() {
+            const percentInput = document.getElementById('discountPercent');
+            const amountInput = document.getElementById('discountAmount');
+            
+            let discAmount = toNumber(amountInput.value);
+            if (discAmount < 0) discAmount = 0;
+
+            const subTotal = getSubTotal();
+            if (subTotal > 0) {
+                if (discAmount > subTotal) discAmount = subTotal;
+                let percent = (discAmount / subTotal) * 100;
+                percentInput.value = percent % 1 === 0 ? percent : percent.toFixed(1);
+            } else {
+                percentInput.value = '0';
+            }
+            calculateTotal();
+        }
+
+        // تابع محاسبه و نمایش جمع کل نهایی
+        function calculateTotal() {
+            const subTotal = getSubTotal();
+            let discount = toNumber(document.getElementById('discountAmount').value);
+            if (discount > subTotal) discount = subTotal;
+
+            let finalTotal = subTotal - discount;
+            if (finalTotal < 0) finalTotal = 0;
+
+            const grandTotalEl = document.getElementById('grandTotal');
+            if (grandTotalEl) {
+                grandTotalEl.innerText = Math.round(finalTotal).toLocaleString('fa-IR') + ' تومان';
+            }
+            return { subTotal, discount, finalTotal };
+        }
+
 
         function selectPlan(planId) {
             if (!PLANS[planId]) return;
@@ -779,7 +850,7 @@
             alert('✅ مبلغ دریافتی با موفقیت ثبت شد.');
         }
 
-        function saveInvoice() {
+            function saveInvoice() {
             const invoices = getInvoices();
             if (!isSubscriptionActive() && invoices.length >= 3) {
                 document.getElementById('payModal').classList.remove('hidden');
@@ -795,7 +866,7 @@
             }
 
             const items = [];
-            let total = 0;
+            let subTotal = 0;
             document.querySelectorAll('.item-row').forEach(row => {
                 const title = row.querySelector('.item-title').value.trim();
                 const qty = toNumber(row.querySelector('.item-qty').value);
@@ -803,7 +874,7 @@
                 if (title && qty > 0 && price > 0) {
                     const sum = qty * price;
                     items.push({ title, qty, price, sum });
-                    total += sum;
+                    subTotal += sum;
                 }
             });
 
@@ -811,6 +882,10 @@
                 alert('⚠️ لطفاً عنوان کالا، تعداد و قیمت واحد را صحیح وارد کنید.');
                 return;
             }
+
+            let discount = toNumber(document.getElementById('discountAmount').value);
+            if (discount > subTotal) discount = subTotal;
+            const total = subTotal - discount;
 
             let paidAmount = toNumber(document.getElementById('paidAmount').value);
             if (paidAmount < 0) paidAmount = 0;
@@ -827,6 +902,8 @@
                 customer: customerName,
                 phone: document.getElementById('custPhone').value.trim(),
                 items: items,
+                subTotal: subTotal,
+                discount: discount,
                 total: total,
                 paid: paidAmount,
                 remaining: remaining,
@@ -840,6 +917,7 @@
             render();
             alert('✅ فاکتور با موفقیت ذخیره شد.');
         }
+
 
         function resetInvoiceForm() {
             document.getElementById('custName').value = '';
