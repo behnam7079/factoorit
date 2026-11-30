@@ -117,7 +117,7 @@
 <body class="min-h-screen pb-16">
 
     <!-- نوار بالای برنامه -->
-     <header class="emerald-card sticky top-0 z-40 p-4 border-b border-emerald-900/60
+    <header class="emerald-card sticky top-0 z-40 p-4 border-b border-emerald-900/60
                    flex justify-between items-center shadow-lg">
         <div class="flex items-center space-x-3 space-x-reverse">
             <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-400
@@ -232,55 +232,27 @@
                     </button>
                 </div>
 
-                                <!-- مبالغ و تخفیف -->
-                <div class="space-y-3 pt-3 border-t border-emerald-900/40">
-                    <!-- ردیف تخفیف -->
-                    <div class="grid grid-cols-2 gap-3">
-                        <div>
-                            <label class="text-xs text-gray-400 block mb-1">تخفیف درصدی (%)</label>
-                            <input type="text"
-                                   inputmode="numeric"
-                                   id="discountPercent"
-                                   value="0"
-                                   oninput="onDiscountPercentInput()"
-                                   class="emerald-input w-full rounded-xl p-2.5 text-sm font-bold"
-                                   placeholder="0">
-                        </div>
-                        <div>
-                            <label class="text-xs text-gray-400 block mb-1">تخفیف مبلغی (تومان)</label>
-                            <input type="text"
-                                   inputmode="numeric"
-                                   id="discountAmount"
-                                   value="0"
-                                   oninput="onDiscountAmountInput()"
-                                   class="emerald-input w-full rounded-xl p-2.5 text-sm font-bold"
-                                   placeholder="0">
-                        </div>
+                <!-- مبالغ -->
+                <div class="grid grid-cols-2 gap-3 pt-3 border-t border-emerald-900/40 items-center">
+                    <div>
+                        <label class="text-xs text-gray-400 block mb-1">
+                            مبلغ پرداختی مشتری <span class="text-gray-500">(تومان)</span>
+                        </label>
+                        <input type="text"
+                               inputmode="numeric"
+                               id="paidAmount"
+                               value="0"
+                               oninput="calculateTotal()"
+                               class="emerald-input w-full rounded-xl p-2.5 text-sm font-bold">
                     </div>
 
-                    <!-- مبلغ پرداختی و جمع کل -->
-                    <div class="grid grid-cols-2 gap-3 items-center">
-                        <div>
-                            <label class="text-xs text-gray-400 block mb-1">
-                                مبلغ پرداختی مشتری <span class="text-gray-500">(تومان)</span>
-                            </label>
-                            <input type="text"
-                                   inputmode="numeric"
-                                   id="paidAmount"
-                                   value="0"
-                                   oninput="calculateTotal()"
-                                   class="emerald-input w-full rounded-xl p-2.5 text-sm font-bold">
-                        </div>
-
-                        <div class="text-left bg-black/30 p-2.5 rounded-xl border border-emerald-950">
-                            <span class="text-xs text-gray-400 block">جمع کل فاکتور:</span>
-                            <span id="grandTotal" class="text-base font-black text-emerald-400">
-                                ۰ تومان
-                            </span>
-                        </div>
+                    <div class="text-left bg-black/30 p-2.5 rounded-xl border border-emerald-950">
+                        <span class="text-xs text-gray-400 block">جمع کل فاکتور:</span>
+                        <span id="grandTotal" class="text-base font-black text-emerald-400">
+                            ۰ تومان
+                        </span>
                     </div>
                 </div>
-
 
                 <button onclick="saveInvoice()"
                         type="button"
@@ -290,12 +262,11 @@
                 </button>
             </div>
 
-                        <!-- تاریخچه فاکتورها -->
+            <!-- تاریخچه فاکتورها -->
             <div class="space-y-3 hidden">
-            <div class="flex items-center justify-between">
-            <h3 class="text-xs font-bold text-gray-400">آخرین فاکتورهای ثبت‌شده</h3>
-            </div>
-
+                <div class="flex items-center justify-between">
+                    <h3 class="text-xs font-bold text-gray-400">آخرین فاکتورهای ثبت‌شده</h3>
+                </div>
 
                 <!-- کادر سرچ فاکتورها -->
                 <div class="relative">
@@ -314,7 +285,7 @@
         <div id="tabCustomers" class="hidden space-y-3">
             <h3 class="text-xs font-bold text-gray-400">وضعیت مانده حساب مشتریان</h3>
 
-            <!-- کادر سرچ مشتریان -->
+              <!-- کادر سرچ مشتریان -->
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div class="relative">
                     <input type="text"
@@ -639,102 +610,59 @@
             button.title = isSaved ? 'حذف از اقلام پرکاربرد' : 'ذخیره در اقلام پرکاربرد';
         }
 
-            function toggleFavoriteFromRow(button) {
+        function toggleFavoriteFromRow(button) {
             const row = button.closest('.item-row');
-            const titleInput = row.querySelector('.item-title');
-            const title = titleInput.value.trim();
-            if (!title) {
-                alert('⚠️ ابتدا عنوان کالا را وارد کنید.');
-                titleInput.focus();
-                return;
-            }
-            const price = toNumber(row.querySelector('.item-price').value);
-            let items = getFrequentItems();
+            const title = row.querySelector('.item-title').value.trim();
+            if (!title) { alert('ابتدا عنوان کالا یا خدمات را وارد کنید.'); row.querySelector('.item-title').focus(); return; }
+            const items = getFrequentItems();
             const index = items.findIndex(item => item.title.trim().toLowerCase() === title.toLowerCase());
             if (index >= 0) items.splice(index, 1);
-            else items.unshift({ title, price: price });
+            else items.unshift({ title, price: toNumber(row.querySelector('.item-price').value) || 0 });
             saveFrequentItems(items);
-            renderFrequentItems();
-            updateFavoriteStar(titleInput);
         }
 
         function insertFrequentItem(index) {
             const item = getFrequentItems()[index];
             if (!item) return;
             let row = [...document.querySelectorAll('.item-row')].find(r => !r.querySelector('.item-title').value.trim());
-            if (!row) {
-                addItemRow();
-                row = document.querySelector('.item-row:last-child');
-            }
+            if (!row) { addItemRow(); row = document.querySelector('.item-row:last-child'); }
             row.querySelector('.item-title').value = item.title;
-            row.querySelector('.item-price').value = item.price ? toNumber(item.price).toLocaleString() : '';
+            row.querySelector('.item-price').value = item.price ? toNumber(item.price).toLocaleString('fa-IR') : '';
             updateFavoriteStar(row.querySelector('.item-title'));
             calculateTotal();
             row.querySelector('.item-qty').focus();
         }
 
-        // محاسبه مجموع اولیه اقلام (بدون کسر تخفیف)
-        function getSubTotal() {
+        function removeFrequentItem(index) {
+            const items = getFrequentItems();
+            items.splice(index, 1);
+            saveFrequentItems(items);
+        }
+
+        function addItemRow() {
+            document.getElementById('itemsContainer').insertAdjacentHTML('beforeend', itemRowHTML());
+        }
+
+        function removeItem(button) {
+            const rows = document.querySelectorAll('.item-row');
+            if (rows.length <= 1) {
+                alert('حداقل یک سطر کالا باید در فاکتور باشد.');
+                return;
+            }
+            button.closest('.item-row').remove();
+            calculateTotal();
+        }
+
+        function calculateTotal() {
             let total = 0;
             document.querySelectorAll('.item-row').forEach(row => {
                 const qty = toNumber(row.querySelector('.item-qty').value);
                 const price = toNumber(row.querySelector('.item-price').value);
                 if (qty > 0 && price > 0) total += qty * price;
             });
+            document.getElementById('grandTotal').innerText = Math.round(total).toLocaleString('fa-IR') + ' تومان';
             return total;
         }
-
-        // وقتی کاربر درصد تخفیف را وارد می‌کند
-        function onDiscountPercentInput() {
-            const percentInput = document.getElementById('discountPercent');
-            const amountInput = document.getElementById('discountAmount');
-            
-            let percent = toNumber(percentInput.value);
-            if (percent < 0) percent = 0;
-            if (percent > 100) percent = 100;
-
-            const subTotal = getSubTotal();
-            let discAmount = Math.round((subTotal * percent) / 100);
-            
-            amountInput.value = discAmount > 0 ? discAmount.toLocaleString() : '0';
-            calculateTotal();
-        }
-
-        // وقتی کاربر مبلغ تخفیف (تومان) را وارد می‌کند
-        function onDiscountAmountInput() {
-            const percentInput = document.getElementById('discountPercent');
-            const amountInput = document.getElementById('discountAmount');
-            
-            let discAmount = toNumber(amountInput.value);
-            if (discAmount < 0) discAmount = 0;
-
-            const subTotal = getSubTotal();
-            if (subTotal > 0) {
-                if (discAmount > subTotal) discAmount = subTotal;
-                let percent = (discAmount / subTotal) * 100;
-                percentInput.value = percent % 1 === 0 ? percent : percent.toFixed(1);
-            } else {
-                percentInput.value = '0';
-            }
-            calculateTotal();
-        }
-
-        // تابع محاسبه و نمایش جمع کل نهایی
-        function calculateTotal() {
-            const subTotal = getSubTotal();
-            let discount = toNumber(document.getElementById('discountAmount').value);
-            if (discount > subTotal) discount = subTotal;
-
-            let finalTotal = subTotal - discount;
-            if (finalTotal < 0) finalTotal = 0;
-
-            const grandTotalEl = document.getElementById('grandTotal');
-            if (grandTotalEl) {
-                grandTotalEl.innerText = Math.round(finalTotal).toLocaleString('fa-IR') + ' تومان';
-            }
-            return { subTotal, discount, finalTotal };
-        }
-
 
         function selectPlan(planId) {
             if (!PLANS[planId]) return;
@@ -851,7 +779,7 @@
             alert('✅ مبلغ دریافتی با موفقیت ثبت شد.');
         }
 
-            function saveInvoice() {
+        function saveInvoice() {
             const invoices = getInvoices();
             if (!isSubscriptionActive() && invoices.length >= 3) {
                 document.getElementById('payModal').classList.remove('hidden');
@@ -867,7 +795,7 @@
             }
 
             const items = [];
-            let subtotal = 0;
+            let total = 0;
             document.querySelectorAll('.item-row').forEach(row => {
                 const title = row.querySelector('.item-title').value.trim();
                 const qty = toNumber(row.querySelector('.item-qty').value);
@@ -875,7 +803,7 @@
                 if (title && qty > 0 && price > 0) {
                     const sum = qty * price;
                     items.push({ title, qty, price, sum });
-                    subtotal += sum;
+                    total += sum;
                 }
             });
 
@@ -884,13 +812,9 @@
                 return;
             }
 
-            const discountElem = document.getElementById('discountAmount');
-            const discount = discountElem ? toNumber(discountElem.value) : 0;
-            const finalTotal = Math.max(0, subtotal - discount);
-
             let paidAmount = toNumber(document.getElementById('paidAmount').value);
             if (paidAmount < 0) paidAmount = 0;
-            const remaining = finalTotal - paidAmount;
+            const remaining = total - paidAmount;
 
             const now = new Date();
             const dateText = new Intl.DateTimeFormat('fa-IR', {
@@ -903,9 +827,7 @@
                 customer: customerName,
                 phone: document.getElementById('custPhone').value.trim(),
                 items: items,
-                subtotal: subtotal,
-                discount: discount,
-                total: finalTotal,
+                total: total,
                 paid: paidAmount,
                 remaining: remaining,
                 date: dateText
@@ -919,8 +841,7 @@
             alert('✅ فاکتور با موفقیت ذخیره شد.');
         }
 
-
-          function resetInvoiceForm() {
+        function resetInvoiceForm() {
             document.getElementById('custName').value = '';
             document.getElementById('custPhone').value = '';
             document.getElementById('paidAmount').value = '0';
@@ -928,92 +849,92 @@
             calculateTotal();
         }
 
-        function generateInvoicePrintHTML(invoice) {
-        const total = toNumber(invoice.total);
-        const paid = toNumber(invoice.paid || 0);
-        const remaining = toNumber(invoice.remaining);
+            function generateInvoicePrintHTML(invoice) {
+            const total = toNumber(invoice.total);
+            const discount = toNumber(invoice.discount || invoice.off || 0);
+            const subtotal = total + discount;
+            const paid = toNumber(invoice.paid || 0);
+            const remaining = toNumber(invoice.remaining);
 
-        let statusHTML = '';
-        if (remaining > 0) {
-            statusHTML = `<span>مانده بدهی:</span><span>${remaining.toLocaleString('fa-IR')} تومان</span>`;
-        } else if (remaining < 0) {
-            statusHTML = `<span>بستانکار:</span><span>${Math.abs(remaining).toLocaleString('fa-IR')} تومان</span>`;
-        } else {
-            statusHTML = `<span>وضعیت:</span><span>تسویه کامل</span>`;
-        }
+            let statusHTML = '';
+            if (remaining > 0) {
+                statusHTML = `<span>مانده بدهی:</span><span>${remaining.toLocaleString('fa-IR')} تومان</span>`;
+            } else if (remaining < 0) {
+                statusHTML = `<span>بستانکار:</span><span>${Math.abs(remaining).toLocaleString('fa-IR')} تومان</span>`;
+            } else {
+                statusHTML = `<span>وضعیت:</span><span>تسویه کامل</span>`;
+            }
 
-        let rows = '';
-        if (invoice.items && Array.isArray(invoice.items)) {
-            invoice.items.forEach((item, index) => {
+            let rows = '';
+            (invoice.items || []).forEach((item, index) => {
+                const qty = toNumber(item.qty);
+                const price = toNumber(item.price);
+                const sum = toNumber(item.sum);
                 rows += `
                     <tr>
-                        <td style="border:1px solid #333; padding:6px; text-align:center;">${index + 1}</td>
+                        <td style="border:1px solid #333; padding:6px; text-align:center;">${(index + 1).toLocaleString('fa-IR')}</td>
                         <td style="border:1px solid #333; padding:6px;">${escapeHTML(item.title)}</td>
-                        <td style="border:1px solid #333; padding:6px; text-align:center;">${toNumber(item.qty).toLocaleString('fa-IR')}</td>
-                        <td style="border:1px solid #333; padding:6px; text-align:center;">${toNumber(item.price).toLocaleString('fa-IR')}</td>
-                        <td style="border:1px solid #333; padding:6px; text-align:center;">${toNumber(item.sum).toLocaleString('fa-IR')}</td>
+                        <td style="border:1px solid #333; padding:6px; text-align:center;">${qty.toLocaleString('fa-IR')}</td>
+                        <td style="border:1px solid #333; padding:6px; text-align:left;">${price.toLocaleString('fa-IR')}</td>
+                        <td style="border:1px solid #333; padding:6px; text-align:left;">${sum.toLocaleString('fa-IR')}</td>
                     </tr>
                 `;
             });
-        }
 
-        let discountRowHtml = '';
-        if (invoice.discount && Number(invoice.discount) > 0) {
-            discountRowHtml = `
-                <div style="display: flex; justify-content: space-between; margin-bottom: 5px; color: #b91c1c;">
-                    <span>تخفیف اعمال شده:</span>
-                    <span>${Number(invoice.discount).toLocaleString('fa-IR')} تومان</span>
+            return `
+                <div style="direction:rtl; font-family:Tahoma, sans-serif; color:#111; line-height:1.5; background:#fff; padding:15px;">
+                    <div style="border-bottom:2px solid #111; padding-bottom:8px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center;">
+                        <div>
+                            <h2 style="font-size:16px; font-weight:bold; margin:0;">فاکتور فروش کالا و خدمات</h2>
+                            <p style="font-size:10px; color:#555; margin:2px 0 0 0;">فاکتوریت</p>
+                        </div>
+                        <div style="text-align:left; font-size:11px;">
+                            <div>شماره: <strong>${String(invoice.id).slice(-6)}</strong></div>
+                            <div>تاریخ: <strong>${escapeHTML(invoice.date || '')}</strong></div>
+                        </div>
+                    </div>
+
+                    <div style="background:#f8f9fa; border:1px solid #ddd; padding:8px; border-radius:6px; margin-bottom:12px; font-size:11px;">
+                        <strong>خریدار:</strong> ${escapeHTML(invoice.customer || '')} ${invoice.phone ? ' (' + escapeHTML(invoice.phone) + ')' : ''}
+                    </div>
+
+                    <table style="width:100%; border-collapse:collapse; font-size:11px; margin-bottom:12px;">
+                        <thead>
+                            <tr style="background:#e5e7eb;">
+                                <th style="border:1px solid #333; padding:6px; width:30px;">#</th>
+                                <th style="border:1px solid #333; padding:6px;">شرح کالا / خدمات</th>
+                                <th style="border:1px solid #333; padding:6px; width:45px;">تعداد</th>
+                                <th style="border:1px solid #333; padding:6px;">قیمت واحد (تومان)</th>
+                                <th style="border:1px solid #333; padding:6px;">مبلغ کل (تومان)</th>
+                            </tr>
+                        </thead>
+                        <tbody>${rows}</tbody>
+                    </table>
+
+                    <div style="border:1px solid #333; background:#fafafa; padding:8px; border-radius:6px; font-size:11px;">
+                        <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+                            <span>جمع اقلام:</span>
+                            <strong>${subtotal.toLocaleString('fa-IR')} تومان</strong>
+                        </div>
+                        <div style="display:flex; justify-content:space-between; margin-bottom:4px; color:#b91c1c;">
+                            <span>تخفیف:</span>
+                            <strong>${discount.toLocaleString('fa-IR')} تومان</strong>
+                        </div>
+                        <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+                            <span>مبلغ قابل پرداخت:</span>
+                            <strong>${total.toLocaleString('fa-IR')} تومان</strong>
+                        </div>
+                        <div style="display:flex; justify-content:space-between; margin-bottom:4px; color:#15803d;">
+                            <span>مبلغ پرداختی:</span>
+                            <strong>${paid.toLocaleString('fa-IR')} تومان</strong>
+                        </div>
+                        <div style="display:flex; justify-content:space-between; font-weight:bold; font-size:12px; color:${remaining > 0 ? '#b91c1c' : '#15803d'}; border-top:1px dashed #ccc; padding-top:4px;">
+                            ${statusHTML}
+                        </div>
+                    </div>
                 </div>
             `;
         }
-
-        const subTotalDisplay = invoice.subTotal ? Number(invoice.subTotal).toLocaleString('fa-IR') : total.toLocaleString('fa-IR');
-
-        return `
-            <div style="direction:rtl; font-family:Tahoma, sans-serif; max-width:700px; margin:auto; background:#fff; padding:20px; color:#111; border:1px solid #ddd; border-radius:8px;">
-                <div style="text-align:center; margin-bottom:20px; border-bottom:2px solid #333; padding-bottom:10px;">
-                    <h2 style="margin:0; font-size:20px;">فاکتور فروش کالا و خدمات</h2>
-                    <p style="margin:5px 0 0; font-size:12px; color:#666;">فاکتوریت</p>
-                </div>
-                <div style="display:flex; justify-content:space-between; margin-bottom:15px; font-size:13px;">
-                    <div><strong>خریدار:</strong> ${escapeHTML(invoice.customer || '')} ${invoice.phone ? '(' + escapeHTML(invoice.phone) + ')' : ''}</div>
-                    <div><strong>شماره:</strong> ${String(invoice.id).slice(-6)} | <strong>تاریخ:</strong> ${escapeHTML(invoice.date || '')}</div>
-                </div>
-                <table style="width:100%; border-collapse:collapse; margin-bottom:15px; font-size:13px;">
-                    <thead>
-                        <tr style="background:#e5e7eb;">
-                            <th style="border:1px solid #333; padding:6px; width:35px;">#</th>
-                            <th style="border:1px solid #333; padding:6px; text-align:right;">شرح کالا / خدمات</th>
-                            <th style="border:1px solid #333; padding:6px; width:45px;">تعداد</th>
-                            <th style="border:1px solid #333; padding:6px; width:90px;">قیمت واحد</th>
-                            <th style="border:1px solid #333; padding:6px; width:100px;">مبلغ کل</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        ${rows}
-                    </tbody>
-                </table>
-                <div style="margin-left:auto; width:260px; font-size:13px; border-top:1px solid #333; padding-top:10px;">
-                    <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
-                        <span>مبلغ کل اقلام:</span>
-                        <span>${subTotalDisplay} تومان</span>
-                    </div>
-                    ${discountRowHtml}
-                    <div style="display: flex; justify-content: space-between; margin-bottom: 5px; font-weight: bold; font-size: 14px;">
-                        <span>جمع کل فاکتور:</span>
-                        <span>${total.toLocaleString('fa-IR')} تومان</span>
-                    </div>
-                    <div style="display: flex; justify-content: space-between; margin-bottom: 5px; color: #15803d;">
-                        <span>مبلغ پرداختی:</span>
-                        <span>${paid.toLocaleString('fa-IR')} تومان</span>
-                    </div>
-                    <div style="display: flex; justify-content: space-between; font-weight: bold; color: ${remaining > 0 ? '#b91c1c' : '#15803d'};">
-                        <span>${statusHTML}</span>
-                    </div>
-                </div>
-            </div>
-        `;
-    }
 
 
         function printInvoice(id) {
