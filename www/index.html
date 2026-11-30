@@ -232,25 +232,48 @@
                     </button>
                 </div>
 
-                <!-- مبالغ -->
-                <div class="grid grid-cols-2 gap-3 pt-3 border-t border-emerald-900/40 items-center">
-                    <div>
-                        <label class="text-xs text-gray-400 block mb-1">
-                            مبلغ پرداختی مشتری <span class="text-gray-500">(تومان)</span>
-                        </label>
-                        <input type="text"
-                               inputmode="numeric"
-                               id="paidAmount"
-                               value="0"
-                               oninput="calculateTotal()"
-                               class="emerald-input w-full rounded-xl p-2.5 text-sm font-bold">
+                                <!-- مبالغ و تخفیف -->
+                <div class="space-y-3 pt-3 border-t border-emerald-900/40">
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="text-xs text-gray-400 block mb-1">تخفیف درصدی (%)</label>
+                            <input type="text"
+                                   inputmode="numeric"
+                                   id="discountPercent"
+                                   value="0"
+                                   oninput="handleDiscountPercentChange()"
+                                   class="emerald-input w-full rounded-xl p-2.5 text-sm font-bold">
+                        </div>
+                        <div>
+                            <label class="text-xs text-gray-400 block mb-1">تخفیف مبلغی (تومان)</label>
+                            <input type="text"
+                                   inputmode="numeric"
+                                   id="discountAmount"
+                                   value="0"
+                                   oninput="handleDiscountAmountChange()"
+                                   class="emerald-input w-full rounded-xl p-2.5 text-sm font-bold">
+                        </div>
                     </div>
 
-                    <div class="text-left bg-black/30 p-2.5 rounded-xl border border-emerald-950">
-                        <span class="text-xs text-gray-400 block">جمع کل فاکتور:</span>
-                        <span id="grandTotal" class="text-base font-black text-emerald-400">
-                            ۰ تومان
-                        </span>
+                    <div class="grid grid-cols-2 gap-3 items-center">
+                        <div>
+                            <label class="text-xs text-gray-400 block mb-1">
+                                مبلغ پرداختی مشتری <span class="text-gray-500">(تومان)</span>
+                            </label>
+                            <input type="text"
+                                   inputmode="numeric"
+                                   id="paidAmount"
+                                   value="0"
+                                   oninput="calculateTotal()"
+                                   class="emerald-input w-full rounded-xl p-2.5 text-sm font-bold">
+                        </div>
+
+                        <div class="text-left bg-black/30 p-2.5 rounded-xl border border-emerald-950">
+                            <span class="text-xs text-gray-400 block">جمع کل فاکتور:</span>
+                            <span id="grandTotal" class="text-base font-black text-emerald-400">
+                                ۰ تومان
+                            </span>
+                        </div>
                     </div>
                 </div>
 
@@ -653,16 +676,48 @@
             calculateTotal();
         }
 
-        function calculateTotal() {
-            let total = 0;
+                function getItemsSubtotal() {
+            let subtotal = 0;
             document.querySelectorAll('.item-row').forEach(row => {
                 const qty = toNumber(row.querySelector('.item-qty').value);
                 const price = toNumber(row.querySelector('.item-price').value);
-                if (qty > 0 && price > 0) total += qty * price;
+                if (qty > 0 && price > 0) subtotal += qty * price;
             });
-            document.getElementById('grandTotal').innerText = Math.round(total).toLocaleString('fa-IR') + ' تومان';
-            return total;
+            return subtotal;
         }
+
+        function handleDiscountPercentChange() {
+            const subtotal = getItemsSubtotal();
+            const percent = toNumber(document.getElementById('discountPercent')?.value || 0);
+            const discountAmt = Math.round((subtotal * percent) / 100);
+            const discInput = document.getElementById('discountAmount');
+            if (discInput) discInput.value = discountAmt > 0 ? discountAmt.toLocaleString('fa-IR') : '0';
+            calculateTotal();
+        }
+
+        function handleDiscountAmountChange() {
+            const subtotal = getItemsSubtotal();
+            const discountAmt = toNumber(document.getElementById('discountAmount')?.value || 0);
+            const percentInput = document.getElementById('discountPercent');
+            if (percentInput) {
+                const percent = subtotal > 0 ? Math.round((discountAmt / subtotal) * 100) : 0;
+                percentInput.value = percent > 0 ? percent.toString() : '0';
+            }
+            calculateTotal();
+        }
+
+        function calculateTotal() {
+            const subtotal = getItemsSubtotal();
+            const discountAmt = toNumber(document.getElementById('discountAmount')?.value || 0);
+            const finalTotal = Math.max(0, subtotal - discountAmt);
+
+            const grandTotalEl = document.getElementById('grandTotal');
+            if (grandTotalEl) {
+                grandTotalEl.innerText = Math.round(finalTotal).toLocaleString('fa-IR') + ' تومان';
+            }
+            return { subtotal, discount: discountAmt, finalTotal };
+        }
+
 
         function selectPlan(planId) {
             if (!PLANS[planId]) return;
@@ -779,7 +834,7 @@
             alert('✅ مبلغ دریافتی با موفقیت ثبت شد.');
         }
 
-        function saveInvoice() {
+            function saveInvoice() {
             const invoices = getInvoices();
             if (!isSubscriptionActive() && invoices.length >= 3) {
                 document.getElementById('payModal').classList.remove('hidden');
@@ -795,7 +850,7 @@
             }
 
             const items = [];
-            let total = 0;
+            let subtotal = 0;
             document.querySelectorAll('.item-row').forEach(row => {
                 const title = row.querySelector('.item-title').value.trim();
                 const qty = toNumber(row.querySelector('.item-qty').value);
@@ -803,7 +858,7 @@
                 if (title && qty > 0 && price > 0) {
                     const sum = qty * price;
                     items.push({ title, qty, price, sum });
-                    total += sum;
+                    subtotal += sum;
                 }
             });
 
@@ -812,9 +867,12 @@
                 return;
             }
 
+            const discount = toNumber(document.getElementById('discountAmount')?.value || 0);
+            const finalTotal = Math.max(0, subtotal - discount);
+
             let paidAmount = toNumber(document.getElementById('paidAmount').value);
             if (paidAmount < 0) paidAmount = 0;
-            const remaining = total - paidAmount;
+            const remaining = finalTotal - paidAmount;
 
             const now = new Date();
             const dateText = new Intl.DateTimeFormat('fa-IR', {
@@ -827,7 +885,8 @@
                 customer: customerName,
                 phone: document.getElementById('custPhone').value.trim(),
                 items: items,
-                total: total,
+                total: finalTotal,
+                discount: discount,
                 paid: paidAmount,
                 remaining: remaining,
                 date: dateText
@@ -844,10 +903,15 @@
         function resetInvoiceForm() {
             document.getElementById('custName').value = '';
             document.getElementById('custPhone').value = '';
+            const discPercent = document.getElementById('discountPercent');
+            const discAmt = document.getElementById('discountAmount');
+            if (discPercent) discPercent.value = '0';
+            if (discAmt) discAmt.value = '0';
             document.getElementById('paidAmount').value = '0';
             document.getElementById('itemsContainer').innerHTML = itemRowHTML();
             calculateTotal();
         }
+
 
             function generateInvoicePrintHTML(invoice) {
             const total = toNumber(invoice.total);
