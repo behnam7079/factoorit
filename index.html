@@ -193,7 +193,7 @@
                         </label>
                         <input type="text"
                                id="custName"
-                               placeholder="مثال : یزدان خدابنده"
+                               placeholder="مثال : ارشاد رحمانی"
                                class="emerald-input w-full rounded-xl p-2.5 text-sm">
                     </div>
 
@@ -231,6 +231,21 @@
                         + افزودن ردیف کالای دیگر
                     </button>
                 </div>
+                <!-- ردیف تخفیف فاکتور -->
+<div class="grid grid-cols-2 gap-3 mb-3">
+    <div>
+        <label class="block text-xs text-gray-400 mb-1">تخفیف درصدی (%)</label>
+        <input type="text" inputmode="numeric" id="discountPercent" value="0"
+               oninput="applyDiscountPercent()"
+               class="w-full emerald-input rounded-xl p-2.5 text-xs text-center font-bold">
+    </div>
+    <div>
+        <label class="block text-xs text-gray-400 mb-1">تخفیف مبلغی (تومان)</label>
+        <input type="text" inputmode="numeric" id="discountAmount" value="0"
+               oninput="applyDiscountAmount()"
+               class="w-full emerald-input rounded-xl p-2.5 text-xs text-center font-bold">
+        </div>
+    </div>
 
                 <!-- مبالغ -->
                 <div class="grid grid-cols-2 gap-3 pt-3 border-t border-emerald-900/40 items-center">
@@ -263,7 +278,7 @@
             </div>
 
             <!-- تاریخچه فاکتورها -->
-            <div class="space-y-3">
+            <div class="space-y-3 hidden">
                 <div class="flex items-center justify-between">
                     <h3 class="text-xs font-bold text-gray-400">آخرین فاکتورهای ثبت‌شده</h3>
                 </div>
@@ -652,17 +667,66 @@
             button.closest('.item-row').remove();
             calculateTotal();
         }
+        function applyDiscountPercent() {
+        let subtotal = 0;
+        document.querySelectorAll('.item-row').forEach(row => {
+        const qty = toNumber(row.querySelector('.item-qty').value);
+        const price = toNumber(row.querySelector('.item-price').value);
+        if (qty > 0 && price > 0) subtotal += qty * price;
+        });
 
-        function calculateTotal() {
-            let total = 0;
+        const percent = toNumber(document.getElementById('discountPercent').value);
+        const amountInput = document.getElementById('discountAmount');
+    
+        if (percent > 0 && subtotal > 0) {
+        const calculatedDiscount = Math.round((subtotal * percent) / 100);
+        amountInput.value = calculatedDiscount.toLocaleString('fa-IR');
+        } else if (percent === 0) {
+        amountInput.value = '0';
+        }
+        calculateTotal();
+    }
+
+    function applyDiscountAmount() {
+    let subtotal = 0;
+    document.querySelectorAll('.item-row').forEach(row => {
+        const qty = toNumber(row.querySelector('.item-qty').value);
+        const price = toNumber(row.querySelector('.item-price').value);
+        if (qty > 0 && price > 0) subtotal += qty * price;
+    });
+
+    const discountAmount = toNumber(document.getElementById('discountAmount').value);
+    const percentInput = document.getElementById('discountPercent');
+
+    if (discountAmount > 0 && subtotal > 0) {
+        const calculatedPercent = ((discountAmount / subtotal) * 100).toFixed(1);
+        percentInput.value = calculatedPercent;
+    } else if (discountAmount === 0) {
+        percentInput.value = '0';
+    }
+    calculateTotal();
+}
+
+             function calculateTotal() {
+            let subtotal = 0;
             document.querySelectorAll('.item-row').forEach(row => {
                 const qty = toNumber(row.querySelector('.item-qty').value);
                 const price = toNumber(row.querySelector('.item-price').value);
-                if (qty > 0 && price > 0) total += qty * price;
+                if (qty > 0 && price > 0) subtotal += qty * price;
             });
-            document.getElementById('grandTotal').innerText = Math.round(total).toLocaleString('fa-IR') + ' تومان';
-            return total;
+
+            // خواندن مبلغ تخفیف از فیلد تخفیف
+            const discountElem = document.getElementById('discountAmount');
+            const discount = discountElem ? toNumber(discountElem.value) : 0;
+
+            // کسر تخفیف از جمع کل
+            const finalTotal = Math.max(0, subtotal - discount);
+
+            // نمایش جمع نهایی
+            document.getElementById('grandTotal').innerText = Math.round(finalTotal).toLocaleString('fa-IR') + ' تومان';
+            return finalTotal;
         }
+
 
         function selectPlan(planId) {
             if (!PLANS[planId]) return;
@@ -779,7 +843,7 @@
             alert('✅ مبلغ دریافتی با موفقیت ثبت شد.');
         }
 
-        function saveInvoice() {
+                function saveInvoice() {
             const invoices = getInvoices();
             if (!isSubscriptionActive() && invoices.length >= 3) {
                 document.getElementById('payModal').classList.remove('hidden');
@@ -795,7 +859,7 @@
             }
 
             const items = [];
-            let total = 0;
+            let subtotal = 0;
             document.querySelectorAll('.item-row').forEach(row => {
                 const title = row.querySelector('.item-title').value.trim();
                 const qty = toNumber(row.querySelector('.item-qty').value);
@@ -803,7 +867,7 @@
                 if (title && qty > 0 && price > 0) {
                     const sum = qty * price;
                     items.push({ title, qty, price, sum });
-                    total += sum;
+                    subtotal += sum;
                 }
             });
 
@@ -812,9 +876,14 @@
                 return;
             }
 
+            // محاسبه تخفیف و مبلغ نهایی فاکتور
+            const discountElem = document.getElementById('discountAmount');
+            const discount = discountElem ? toNumber(discountElem.value) : 0;
+            const finalTotal = Math.max(0, subtotal - discount);
+
             let paidAmount = toNumber(document.getElementById('paidAmount').value);
             if (paidAmount < 0) paidAmount = 0;
-            const remaining = total - paidAmount;
+            const remaining = finalTotal - paidAmount;
 
             const now = new Date();
             const dateText = new Intl.DateTimeFormat('fa-IR', {
@@ -827,7 +896,9 @@
                 customer: customerName,
                 phone: document.getElementById('custPhone').value.trim(),
                 items: items,
-                total: total,
+                subtotal: subtotal,
+                discount: discount,
+                total: finalTotal,
                 paid: paidAmount,
                 remaining: remaining,
                 date: dateText
@@ -841,16 +912,27 @@
             alert('✅ فاکتور با موفقیت ذخیره شد.');
         }
 
-        function resetInvoiceForm() {
+
+                function resetInvoiceForm() {
             document.getElementById('custName').value = '';
             document.getElementById('custPhone').value = '';
+            
+            // ریست کردن فیلدهای تخفیف
+            const discPercent = document.getElementById('discountPercent');
+            if (discPercent) discPercent.value = '';
+            const discAmount = document.getElementById('discountAmount');
+            if (discAmount) discAmount.value = '0';
+
             document.getElementById('paidAmount').value = '0';
             document.getElementById('itemsContainer').innerHTML = itemRowHTML();
             calculateTotal();
         }
 
-        function generateInvoicePrintHTML(invoice) {
+
+            function generateInvoicePrintHTML(invoice) {
             const total = toNumber(invoice.total);
+            const discount = toNumber(invoice.discount || invoice.off || 0);
+            const subtotal = total + discount;
             const paid = toNumber(invoice.paid || 0);
             const remaining = toNumber(invoice.remaining);
 
@@ -911,7 +993,15 @@
 
                     <div style="border:1px solid #333; background:#fafafa; padding:8px; border-radius:6px; font-size:11px;">
                         <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
-                            <span>جمع کل فاکتور:</span>
+                            <span>جمع اقلام:</span>
+                            <strong>${subtotal.toLocaleString('fa-IR')} تومان</strong>
+                        </div>
+                        <div style="display:flex; justify-content:space-between; margin-bottom:4px; color:#b91c1c;">
+                            <span>تخفیف:</span>
+                            <strong>${discount.toLocaleString('fa-IR')} تومان</strong>
+                        </div>
+                        <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+                            <span>مبلغ قابل پرداخت:</span>
                             <strong>${total.toLocaleString('fa-IR')} تومان</strong>
                         </div>
                         <div style="display:flex; justify-content:space-between; margin-bottom:4px; color:#15803d;">
@@ -925,6 +1015,7 @@
                 </div>
             `;
         }
+
 
         function printInvoice(id) {
             const invoices = getInvoices();
@@ -1114,22 +1205,24 @@
             render();
             alert(`🎉 اشتراک ${validDays.toLocaleString('fa-IR')} روزه با موفقیت فعال شد!`);
         };
-                window.onRestoreSubscription = function(sku, purchaseTime, token) {
+            window.onRestoreSubscription = function(sku, purchaseTime, token) {
             console.log("Restoring subscription:", sku, purchaseTime);
             let days = 30;
-            if (sku === 'yearly') days = 365;
-            else if (sku === 'sixMonths') days = 180;
-            else if (sku === 'monthly') days = 30;
+            if (sku.includes('yearly') || sku.includes('1year')) days = 365;
+            else if (sku.includes('sixMonths') || sku.includes('6months')) days = 180;
+            else if (sku.includes('monthly') || sku.includes('1month')) days = 30;
 
-            const purchaseDate = parseInt(purchaseTime, 10);
-            const calculatedExpiry = purchaseDate + (days * 24 * 60 * 60 * 1000);
+            let pTime = Number(purchaseTime) || Date.now();
+            if (pTime < 100000000000) pTime = pTime * 1000;
 
-            if (calculatedExpiry > Date.now()) {
-                const currentExpiry = getSubscriptionExpiry();
-                if (calculatedExpiry > currentExpiry) {
-                    localStorage.setItem('ft_sub_expiry', calculatedExpiry.toString());
-                    if (typeof render === 'function') render();
-                }
+            const calculatedExpiry = pTime + (days * 24 * 60 * 60 * 1000);
+            const now = Date.now();
+            const currentExpiry = getSubscriptionExpiry();
+
+            if (calculatedExpiry > now && calculatedExpiry > currentExpiry) {
+                localStorage.setItem('ft_sub_expiry', calculatedExpiry.toString());
+                if (typeof render === 'function') render();
+                alert('اشتراک شما با موفقیت بازیابی شد.');
             }
         };
 
