@@ -232,40 +232,47 @@
                     </button>
                 </div>
                 <!-- ردیف تخفیف فاکتور -->
-<div class="grid grid-cols-2 gap-3 mb-3">
-    <div>
-        <label class="block text-xs text-gray-400 mb-1">تخفیف درصدی (%)</label>
-        <input type="text" inputmode="numeric" id="discountPercent" value="0"
-               oninput="applyDiscountPercent()"
-               class="w-full emerald-input rounded-xl p-2.5 text-xs text-center font-bold">
-    </div>
-    <div>
-        <label class="block text-xs text-gray-400 mb-1">تخفیف مبلغی (تومان)</label>
-        <input type="text" inputmode="numeric" id="discountAmount" value="0"
-               oninput="applyDiscountAmount()"
-               class="w-full emerald-input rounded-xl p-2.5 text-xs text-center font-bold">
-        </div>
-    </div>
-
-                <!-- مبالغ -->
-                <div class="grid grid-cols-2 gap-3 pt-3 border-t border-emerald-900/40 items-center">
-                    <div>
-                        <label class="text-xs text-gray-400 block mb-1">
-                            مبلغ پرداختی مشتری <span class="text-gray-500">(تومان)</span>
-                        </label>
-                        <input type="text"
-                               inputmode="numeric"
-                               id="paidAmount"
-                               value="0"
-                               oninput="calculateTotal()"
-                               class="emerald-input w-full rounded-xl p-2.5 text-sm font-bold">
+                <div class="space-y-3 pt-3 border-t border-emerald-900/40">
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="text-xs text-gray-400 block mb-1">تخفیف درصدی (%)</label>
+                            <input type="text"
+                                   inputmode="numeric"
+                                   id="discountPercent"
+                                   placeholder="۰"
+                                   oninput="applyDiscountPercent()"
+                                   class="emerald-input w-full rounded-xl p-2.5 text-xs text-center font-bold">
+                        </div>
+                        <div>
+                            <label class="text-xs text-gray-400 block mb-1">تخفیف مبلغی (تومان)</label>
+                            <input type="text"
+                                   inputmode="numeric"
+                                   id="discountAmount"
+                                   value="0"
+                                   oninput="applyDiscountAmount()"
+                                   class="emerald-input w-full rounded-xl p-2.5 text-xs text-center font-bold">
+                        </div>
                     </div>
 
-                    <div class="text-left bg-black/30 p-2.5 rounded-xl border border-emerald-950">
-                        <span class="text-xs text-gray-400 block">جمع کل فاکتور:</span>
-                        <span id="grandTotal" class="text-base font-black text-emerald-400">
-                            ۰ تومان
-                        </span>
+                    <div class="grid grid-cols-2 gap-3 items-center">
+                        <div>
+                            <label class="text-xs text-gray-400 block mb-1">
+                                مبلغ پرداختی مشتری <span class="text-gray-500">(تومان)</span>
+                            </label>
+                            <input type="text"
+                                   inputmode="numeric"
+                                   id="paidAmount"
+                                   value="0"
+                                   oninput="calculateTotal()"
+                                   class="emerald-input w-full rounded-xl p-2.5 text-sm font-bold">
+                        </div>
+
+                        <div class="text-left bg-black/30 p-2.5 rounded-xl border border-emerald-950">
+                            <span class="text-xs text-gray-400 block">جمع کل فاکتور:</span>
+                            <span id="grandTotal" class="text-base font-black text-emerald-400">
+                                ۰ تومان
+                            </span>
+                        </div>
                     </div>
                 </div>
 
